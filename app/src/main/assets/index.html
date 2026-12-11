@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YADAV STORE</title>
+<style>
+body{font-family:Arial;background:#eef2ef;margin:0;color:#222}
+header{background:#174b38;color:white;text-align:center;padding:22px}
+header h1{margin:0}
+nav{display:flex;background:#245d47;flex-wrap:wrap}
+nav button{flex:1;padding:13px 5px;color:white;background:none;border:0}
+section{display:none;padding:15px}
+section.active{display:block}
+.card{background:white;padding:15px;margin:12px 0;border-radius:12px}
+input,textarea,select{width:100%;padding:12px;margin:7px 0;box-sizing:border-box;border:1px solid #bbb;border-radius:7px;font-size:16px}
+.action{background:#176b4a;color:white;border:0;padding:12px;border-radius:7px;margin:5px}
+.item{padding:10px;border-bottom:1px solid #ddd}
+</style>
+</head>
+<body>
+<header>
+<h1>YADAV STORE</h1>
+<p>आपका अपना दुकान हिसाब</p>
+</header>
+<nav>
+<button onclick="tab('home')">होम</button>
+<button onclick="tab('customers')">ग्राहक</button>
+<button onclick="tab('account')">लेन-देन</button>
+<button onclick="tab('tools')">कैलकुलेटर</button>
+<button onclick="tab('notes')">नोट्स</button>
+</nav>
+<section id="home" class="active">
+<div class="card">
+<h2>दुकान का हिसाब</h2>
+<p>कुल ग्राहक: <b id="total">0</b></p>
+<p>कुल बकाया: <b id="due">₹0</b></p>
+<p>कुल जमा: <b id="paid">₹0</b></p>
+</div>
+</section>
+<section id="customers">
+<div class="card">
+<h2>नया ग्राहक</h2>
+<input id="name" placeholder="ग्राहक का नाम">
+<input id="phone" placeholder="मोबाइल नंबर">
+<button class="action" onclick="addCustomer()">ग्राहक सेव करें</button>
+</div>
+<div class="card"><h3>ग्राहक सूची</h3><div id="list"></div></div>
+</section>
+<section id="account">
+<div class="card">
+<h2>लेन-देन</h2>
+<select id="person"></select>
+<select id="kind">
+<option value="due">उधार दिया</option>
+<option value="paid">पैसा वापस मिला</option>
+</select>
+<input id="amount" type="number" placeholder="रकम ₹">
+<input id="detail" placeholder="विवरण">
+<button class="action" onclick="addTransaction()">सेव करें</button>
+</div>
+<div class="card"><h3>हिसाब</h3><div id="ledger"></div></div>
+</section>
+<section id="tools">
+<div class="card">
+<h2>कैलकुलेटर</h2>
+<input id="calc" placeholder="जैसे 100+200">
+<button class="action" onclick="calculate()">हिसाब करें</button>
+<h3 id="result"></h3>
+</div>
+<div class="card">
+<h2>ब्याज कैलकुलेटर</h2>
+<input id="principal" type="number" placeholder="मूल रकम">
+<input id="rate" type="number" placeholder="मासिक ब्याज दर %">
+<input id="months" type="number" placeholder="महीने">
+<button class="action" onclick="interest()">ब्याज निकालें</button>
+<h3 id="interestResult"></h3>
+</div>
+</section>
+<section id="notes">
+<div class="card">
+<h2>मेरे नोट्स</h2>
+<textarea id="note" rows="6" placeholder="यहाँ लिखें"></textarea>
+<button class="action" onclick="saveNote()">नोट सेव करें</button>
+<p id="saved"></p>
+</div>
+</section>
+<script>
+let customers=JSON.parse(localStorage.getItem('ys_c')||'[]');
+let transactions=JSON.parse(localStorage.getItem('ys_t')||'[]');
+function save(){
+localStorage.setItem('ys_c',JSON.stringify(customers));
+localStorage.setItem('ys_t',JSON.stringify(transactions));
+update();
+}
+function tab(id){
+document.querySelectorAll('section').forEach(x=>x.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+update();
+}
+function addCustomer(){
+let n=document.getElementById('name').value.trim();
+let p=document.getElementById('phone').value.trim();
+if(!n){alert('नाम लिखें');return;}
+customers.push({id:Date.now(),name:n,phone:p});
+document.getElementById('name').value='';
+document.getElementById('phone').value='';
+save();
+}
+function addTransaction(){
+let id=Number(document.getElementById('person').value);
+let amount=Number(document.getElementById('amount').value);
+if(!id||amount<=0){alert('ग्राहक और सही रकम चुनें');return;}
+transactions.push({id,type:document.getElementById('kind').value,amount,detail:document.getElementById('detail').value,date:new Date().toLocaleDateString('hi-IN')});
+document.getElementById('amount').value='';
+document.getElementById('detail').value='';
+save();
+}
+function update(){
+document.getElementById('total').textContent=customers.length;
+let due=0,paid=0;
+transactions.forEach(t=>{if(t.type==='due')due+=t.amount;else paid+=t.amount;});
+document.getElementById('due').textContent='₹'+(due-paid);
+document.getElementById('paid').textContent='₹'+paid;
+document.getElementById('list').innerHTML=customers.map(c=>'<div class="item">'+c.name+' — '+c.phone+'</div>').join('');
+document.getElementById('person').innerHTML=customers.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
+document.getElementById('ledger').innerHTML=transactions.map(t=>'<div class="item">'+(customers.find(c=>c.id===t.id)?.name||'ग्राहक')+' — '+(t.type==='due'?'उधार':'जमा')+' ₹'+t.amount+'<br>'+t.date+'</div>').join('');
+}
+function calculate(){
+try{let s=document.getElementById('calc').value;if(!/^[0-9+\-*/(). ]+$/.test(s))throw 0;document.getElementById('result').textContent='उत्तर: '+Function('"use strict";return ('+s+')')();}catch(e){document.getElementById('result').textContent='गलत हिसाब';}
+}
+function interest(){
+let p=Number(principal.value),r=Number(rate.value),m=Number(months.value);
+let i=p*r*m/100;
+interestResult.textContent='ब्याज: ₹'+i+' | कुल: ₹'+(p+i);
+}
+function saveNote(){
+localStorage.setItem('ys_note',note.value);
+saved.textContent='नोट सेव हो गया।';
+}
+note.value=localStorage.getItem('ys_note')||'';
+update();
+</script>
+</body>
+</html>
